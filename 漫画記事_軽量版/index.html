@@ -119,6 +119,13 @@ img, video { max-width: 100%; height: auto; }
     vs.forEach(function (v) { near.observe(v); seen.observe(v); });
   } else { vs.forEach(play); }
   /* 軽量版：裏での先読み(pump)はしない */
+  /* 止まったままの動画を動かし直す（iPhoneの省電力などで自動再生が止まる対策）：スクロール・タップ時と、読み込めた時に、見えていて止まっている動画を再生 */
+  function vis(v) { var r = v.getBoundingClientRect(); return r.bottom > 0 && r.top < (window.innerHeight || 800) && r.height > 0; }
+  var kq = 0;
+  function kick() { if (kq) return; kq = requestAnimationFrame(function () { kq = 0; vs.forEach(function (v) { if (vis(v) && v.paused) play(v); }); }); }
+  ['touchstart', 'touchend', 'click', 'scroll'].forEach(function (t) { window.addEventListener(t, kick, { passive: true }); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) kick(); });
+  vs.forEach(function (v) { v.addEventListener('canplay', function () { if (vis(v) && v.paused) play(v); }); });
 })();
 /* クイズ: 選択ボタンのクリックでセット内の選択状態を切替 */
 document.addEventListener('click', function (e) {
